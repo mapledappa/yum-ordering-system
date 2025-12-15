@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YUM! Kitchen Staff Dashboard</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+    <style>
+        :root {
+            --color-primary: #FFD700; 
+            --color-secondary: #DC143C; 
+            --color-background: #F8F8FF; 
+            --color-text: #333333;
+            --color-success: #4CAF50; 
+            --color-preparing: #FFA500; 
+            --color-new: #1E90FF; 
+            --color-card: #FFFFF2; 
+        }
+
+        body { 
+            font-family: 'PT Sans', sans-serif; 
+            margin: 0; 
+            background-color: var(--color-background);
+            color: var(--color-text);
+            padding: 20px;
+        }
+        
+        /* Header & Logo */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid var(--color-primary);
+        }
+        .logo-text {
+            font-size: 2.5em; 
+            color: var(--color-secondary);
+            font-weight: 900; 
+            text-shadow: 2px 2px 0 var(--color-primary); 
+        }
+        .logout-button {
+            background: none;
+            border: 1px solid var(--color-secondary);
+            color: var(--color-secondary);
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: background-color 0.2s;
+        }
+        .logout-button:hover {
+            background-color: var(--color-secondary);
+            color: white;
+        }
+
+        /* Login Screen */
+        #login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        #login-container h2 { color: var(--color-secondary); margin-bottom: 25px; }
+        #login-container input {
+            width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box;
+        }
+        #login-button {
+            width: 100%; padding: 12px; background-color: var(--color-secondary); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 700;
+        }
+        #login-error { color: var(--color-secondary); margin-top: 15px; font-weight: 700; display: none; }
+
+        /* Dashboard Styles */
+        #dashboard-container { display: none; max-width: 1400px; margin: 0 auto; } 
+
+        .order-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+        }
+
+        .order-card {
+            background-color: var(--color-card);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Order Header (Number and Time) */
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            border-bottom: 2px dashed #ddd;
+        }
+        .order-number {
+            font-size: 2.5em;
+            font-weight: 900;
+            color: var(--color-secondary);
+            line-height: 1;
+        }
+        .order-time {
+            font-size: 1.1em;
+            font-weight: 700;
+            color: #666;
+        }
+
+        /* Items List */
+        .items-list {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 15px 0;
+            flex-grow: 1;
+        }
+        .items-list li {
+            padding: 8px 0;
+            border-bottom: 1px dotted #eee;
+            font-size: 1.05em;
+        }
+        .items-list strong {
+            color: var(--color-text);
+            font-weight: 700;
+            margin-right: 8px;
+        }
+
+        /* Notes & Total */
+        .order-notes {
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: #fff8e1;
+            border: 1px solid var(--color-primary);
+            border-radius: 5px;
+            font-size: 0.9em;
+            font-style: italic;
+        }
+        .order-total {
+            font-size: 1.4em;
+            font-weight: 900;
+            color: var(--color-secondary);
+            text-align: right;
+            margin-top: 10px;
+        }
+
+        /* Status Control Buttons */
+        .status-buttons {
+            display: flex;
+            gap: 10px;
+            padding-top: 15px;
+            border-top: 1px solid #ddd;
+        }
+        .status-button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 700;
+            cursor: pointer;
+            flex-grow: 1;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+        .status-button:active { transform: scale(0.98); }
+
+        /* Specific Button Styles */
+        .status-button.New { background-color: var(--color-new); color: white; }
+        .status-button.Preparing { background-color: var(--color-preparing); color: var(--color-text); }
+        .status-button.Ready { background-color: var(--color-success); color: white; }
+        .status-button.Collected { background-color: #F0F0F0; color: #999; }
+        
+        /* Highlight the currently active status button */
+        .status-buttons button[data-current-status] { 
+            border: 3px solid black; 
+            opacity: 1;
+        }
+        
+        /* Dim/disable buttons for statuses that are 'past' the current one */
+        .status-buttons[data-order-status="Ready"] .status-button.Preparing,
+        .status-buttons[data-order-status="Ready"] .status-button.New { opacity: 0.5; cursor: default; }
+
+        .status-buttons[data-order-status="Collected"] .status-button { opacity: 0.5; cursor: default; }
+        .status-buttons[data-order-status="Collected"] .status-button.Collected { opacity: 1; }
+
+
+        .no-orders {
+            grid-column: 1 / -1; 
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 1.2em;
+        }
+        
+        .loading {
+            grid-column: 1 / -1; 
+            text-align: center;
+            padding: 40px;
+            color: var(--color-secondary);
+            font-size: 1.2em;
+        }
+        
+    </style>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+</head>
+<body>
+
+    <div id="login-container">
+        <h2><span class="logo-text">Yum!</span> Staff Login</h2>
+        <p>Please login with your staff details</p>
+        <input type="email" id="email" placeholder="Staff Email" required>
+        <input type="password" id="password" placeholder="Password" required>
+        <button id="login-button">Log In</button>
+        <p id="login-error"></p>
+    </div>
+
+    <div id="dashboard-container">
+        <div class="header">
+            <span class="logo-text">Yum! Kitchen View</span>
+            <button id="logout-button" class="logout-button">
+                <span class="material-icons" style="font-size: 1em; vertical-align: bottom;">logout</span> Log Out
+            </button>
+        </div>
+        
+        <h2>Today's Orders (<span id="current-date"></span>)</h2>
+        <div class="order-grid" id="orders-grid">
+            <div class="loading">Loading today's orders...</div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 1. FIREBASE CONFIGURATION ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyC47by1nPJxbAgzgH_9sUHZP9X7ZSUDuP0",
+            authDomain: "studio-9384470586-b670c.firebaseapp.com",
+            projectId: "studio-9384470586-b670c",
+            storageBucket: "studio-9384470586-b670c.firebasestorage.app",
+            messagingSenderId: "682636811948",
+            appId: "1:682636811948:web:9130b1094226d54c39c909"
+        };
+        
+        // --- 2. INITIALIZATION & REFERENCES ---
+        const app = firebase.initializeApp(firebaseConfig);
+        const auth = app.auth();
+        const db = app.firestore();
+
+        const loginContainer = document.getElementById('login-container');
+        const dashboardContainer = document.getElementById('dashboard-container');
+        const ordersGrid = document.getElementById('orders-grid');
+        const loginError = document.getElementById('login-error');
+        const currentDateElement = document.getElementById('current-date');
+        
+        let staffEmail = ''; 
+
+        // --- 3. AUTHENTICATION LOGIC ---
+        document.getElementById('login-button').addEventListener('click', async () => {
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            loginError.style.display = 'none';
+
+            try {
+                await auth.signInWithEmailAndPassword(email, password);
+            } catch (error) {
+                console.error("Login Error: ", error.message);
+                loginError.textContent = "Login Failed: Invalid email or password.";
+                loginError.style.display = 'block';
+            }
+        });
+
+        document.getElementById('logout-button').addEventListener('click', () => {
+            auth.signOut();
+        });
+
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                staffEmail = user.email;
+                loginContainer.style.display = 'none';
+                dashboardContainer.style.display = 'block';
+                startOrderListener();
+            } else {
+                staffEmail = '';
+                loginContainer.style.display = 'block';
+                dashboardContainer.style.display = 'none';
+                ordersGrid.innerHTML = '';
+            }
+        });
+
+        // --- 4. DATA READING & REAL-TIME LISTENER ---
+        
+        function startOrderListener() {
+            const todayDateString = new Date().toISOString().slice(0, 10);
+            currentDateElement.textContent = todayDateString;
+
+            db.collection('orders')
+                .where('orderDate', '==', todayDateString)
+                .orderBy('createdAt', 'asc') 
+                .onSnapshot(snapshot => {
+                    renderOrders(snapshot.docs);
+                }, error => {
+                    console.error("Error listening to orders: ", error);
+                    ordersGrid.innerHTML = `<div class="loading" style="color: var(--color-secondary);">Error loading orders: ${error.message}</div>`;
+                });
+        }
+
+        /** Renders the fetched orders into the dashboard grid */
+        function renderOrders(docs) {
+            ordersGrid.innerHTML = ''; 
+
+            if (docs.length === 0) {
+                ordersGrid.innerHTML = `<div class="no-orders">
+                    <span class="material-icons" style="font-size: 48px; display: block; margin-bottom: 10px;">check_circle_outline</span>
+                    No new orders for today. Time for a break!
+                </div>`;
+                return;
+            }
+            
+            const STATUSES = ['New', 'Preparing', 'Ready', 'Collected'];
+
+            docs.forEach(doc => {
+                const order = doc.data();
+                const docId = doc.id;
+                
+                const createdAt = order.createdAt ? order.createdAt.toDate() : new Date();
+                const timeString = createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                const itemsHtml = order.items.map(item => `
+                    <li><strong>${item.quantity}x</strong> ${item.name}</li>
+                `).join('');
+
+                // Generate status buttons dynamically
+                const statusButtonsHtml = STATUSES.map(status => `
+                    <button 
+                        class="status-button ${status}" 
+                        data-status="${status}"
+                        data-doc-id="${docId}"
+                        ${order.status === status ? 'data-current-status' : ''}
+                        onclick="updateOrderStatus(this, '${status}')"
+                        ${order.status === 'Collected' && status !== 'Collected' ? 'disabled' : ''}
+                    >
+                        ${status}
+                    </button>
+                `).join('');
+                
+                // Create the order card element
+                const card = document.createElement('div');
+                card.className = 'order-card';
+                card.innerHTML = `
+                    <div class="order-header">
+                        <span class="order-number">#${order.orderNumber}</span>
+                        <span class="order-time">${timeString}</span>
+                    </div>
+
+                    <ul class="items-list">${itemsHtml}</ul>
+                    
+                    ${order.notes ? `<div class="order-notes"><strong>Notes:</strong> ${order.notes}</div>` : ''}
+
+                    <div class="order-total">Total: €${order.totalPrice.toFixed(2)}</div>
+                    
+                    <div class="status-buttons" data-order-status="${order.status}">
+                        ${statusButtonsHtml}
+                    </div>
+                    <div style="font-size:0.8em; margin-top:5px; color:#888;">Processed by: ${order.processedBy || 'N/A'}</div>
+                `;
+                
+                ordersGrid.appendChild(card);
+            });
+        }
+
+        // --- 5. DATA WRITING (Status Update) ---
+
+        /** Updates the status of an order in Firestore */
+        function updateOrderStatus(buttonElement, newStatus) {
+            const docId = buttonElement.getAttribute('data-doc-id');
+            
+            // Prevent updates if the order is already collected or if trying to revert
+            const currentStatus = buttonElement.closest('.status-buttons').getAttribute('data-order-status');
+            const STATUS_ORDER = ['New', 'Preparing', 'Ready', 'Collected'];
+            
+            if (currentStatus === 'Collected' && newStatus !== 'Collected') {
+                 // Allow Collected to be re-clicked, but not allow downgrade
+                 return;
+            }
+            if (STATUS_ORDER.indexOf(newStatus) < STATUS_ORDER.indexOf(currentStatus)) {
+                // Prevent going backwards (e.g., from Ready to New)
+                return;
+            }
+
+
+            db.collection('orders').doc(docId).update({
+                status: newStatus,
+                processedBy: staffEmail, // Record who changed the status
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }).catch(error => {
+                console.error("Error updating status: ", error);
+                alert('Failed to update status. Please try again.');
+            });
+        }
+        
+    </script>
+    </body>
+</html>

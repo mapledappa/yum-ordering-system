@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YUM! Insights Dashboard</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+    <style>
+        :root {
+            --color-primary: #FFD700; /* Yellow */
+            --color-secondary: #DC143C; /* Red */
+            --color-background: #F8F8FF; /* Cream */
+            --color-text: #333333;
+            --color-success: #4CAF50; 
+            --color-preparing: #FFA500; 
+            --color-new: #1E90FF;
+            --color-collected: #777; 
+        }
+
+        body { 
+            font-family: 'PT Sans', sans-serif; 
+            margin: 0; 
+            background-color: var(--color-background);
+            color: var(--color-text);
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        /* Header & Logo */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid var(--color-primary);
+        }
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .logo-text {
+            font-size: 2.5em; 
+            color: var(--color-secondary);
+            font-weight: 900; 
+            text-shadow: 2px 2px 0 var(--color-primary); 
+        }
+        .action-button {
+            background-color: #333;
+            color: white;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: background-color 0.2s;
+        }
+        .action-button:hover {
+            background-color: #555;
+        }
+        .logout-button {
+            background: none;
+            border: 1px solid var(--color-secondary);
+            color: var(--color-secondary);
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 700;
+        }
+        .logout-button:hover {
+            background-color: var(--color-secondary);
+            color: white;
+        }
+        
+        /* Date Filter */
+        #date-filter-container {
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        #date-selector {
+            padding: 8px 10px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            font-size: 1em;
+            font-family: inherit;
+        }
+
+        /* Login Screen */
+        #login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            display: block; 
+        }
+        #login-container h2 { color: var(--color-secondary); margin-bottom: 25px; }
+        #login-container input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+        #login-button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--color-secondary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 700;
+        }
+        #login-error { color: var(--color-secondary); margin-top: 15px; font-weight: 700; display: none; }
+        
+        /* Dashboard Metrics */
+        #dashboard-content { display: none; }
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); 
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        .metric-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            text-align: center;
+            border-top: 5px solid var(--color-primary);
+        }
+        .metric-card h3 {
+            margin-top: 0;
+            font-size: 0.9em; 
+            color: #777;
+        }
+        .metric-value {
+            font-size: 2.0em; 
+            font-weight: 900;
+            color: var(--color-secondary);
+        }
+        
+        /* Order History Table */
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .history-table th, .history-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        .history-table th {
+            background-color: var(--color-primary);
+            color: var(--color-text);
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.9em;
+        }
+        .history-table tr:hover {
+            background-color: #fff9e6; 
+        }
+
+        /* Status Colors in Table */
+        .status-tag {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: 700;
+            color: white;
+        }
+        .tag-New { background-color: var(--color-new); }
+        .tag-Preparing { background-color: var(--color-preparing); }
+        .tag-Ready { background-color: var(--color-success); }
+        .tag-Collected { background-color: var(--color-collected); }
+
+        /* Print Media Query - Hides UI elements not needed for a report */
+        @media print {
+            .header-actions, #date-filter-container { display: none; }
+            body { padding: 0; }
+            .history-table { box-shadow: none; border-radius: 0; }
+            .metric-card { box-shadow: none; border-radius: 0; border: 1px solid #ccc; }
+        }
+
+    </style>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+</head>
+<body>
+
+    <div id="login-container">
+        <h2><span class="logo-text">Yum!</span> Insights Login</h2>
+        <p>This dashboard is for Admin use only.</p>
+        <input type="email" id="email" placeholder="Admin Email (e.g., admin@yum.com)" required>
+        <input type="password" id="password" placeholder="Password" required>
+        <button id="login-button">Log In</button>
+        <p id="login-error"></p>
+    </div>
+
+    <div id="dashboard-content">
+        <div class="header">
+            <span class="logo-text">Yum! Daily Insights</span>
+            <div class="header-actions">
+                <div id="date-filter-container">
+                    <label for="date-selector" style="font-weight: 700;">Date:</label>
+                    <input type="date" id="date-selector" onchange="subscribeToInsights()">
+                </div>
+                
+                <button class="action-button" onclick="window.print()">
+                    <span class="material-icons" style="font-size: 1em; vertical-align: bottom;">print</span> Print Report
+                </button>
+                <button id="logout-button" class="logout-button">
+                    <span class="material-icons" style="font-size: 1em; vertical-align: bottom;">logout</span> Log Out
+                </button>
+            </div>
+        </div>
+
+        <h1>Report for <span id="report-date-title">Today</span></h1>
+        
+        <div class="metric-grid">
+            <div class="metric-card">
+                <h3>Total Orders</h3>
+                <div class="metric-value" id="total-orders-all">0</div>
+            </div>
+            <div class="metric-card">
+                <h3>Daily Revenue</h3>
+                <div class="metric-value" id="total-revenue-all">€0.00</div>
+            </div>
+            <div class="metric-card">
+                <h3>Avg. Order Value</h3>
+                <div class="metric-value" id="avg-order-value">€0.00</div>
+            </div>
+            <div class="metric-card">
+                <h3>Avg. Prep Time</h3>
+                <div class="metric-value" id="avg-time-collected">0m</div>
+            </div>
+            <div class="metric-card"><h3 class="tag-New" style="color:white; background-color:var(--color-new); padding: 5px; border-radius:4px;">New</h3><div class="metric-value" id="count-New">0</div></div>
+            <div class="metric-card"><h3 class="tag-Preparing" style="color:var(--color-text); background-color:var(--color-preparing); padding: 5px; border-radius:4px;">Preparing</h3><div class="metric-value" id="count-Preparing">0</div></div>
+            <div class="metric-card"><h3 class="tag-Ready" style="color:white; background-color:var(--color-success); padding: 5px; border-radius:4px;">Ready</h3><div class="metric-value" id="count-Ready">0</div></div>
+            <div class="metric-card"><h3 class="tag-Collected" style="color:white; background-color:var(--color-collected); padding: 5px; border-radius:4px;">Collected</h3><div class="metric-value" id="count-Collected">0</div></div>
+        </div>
+
+        <h1>Order History</h1>
+        <table class="history-table">
+            <thead>
+                <tr>
+                    <th>Order #</th>
+                    <th>Time Placed</th>
+                    <th>Processed By</th> 
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Time Elapsed</th>
+                    <th>Items</th>
+                </tr>
+            </thead>
+            <tbody id="history-body">
+                <tr><td colspan="7" style="text-align: center;">Select a date to view orders.</td></tr>
+            </tbody>
+        </table>
+        
+    </div>
+
+    <script>
+        // --- 1. FIREBASE CONFIGURATION ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyC47by1nPJxbAgzgH_9sUHZP9X7ZSUDuP0",
+            authDomain: "studio-9384470586-b670c.firebaseapp.com",
+            projectId: "studio-9384470586-b670c",
+            storageBucket: "studio-9384470586-b670c.firebasestorage.app",
+            messagingSenderId: "682636811948",
+            appId: "1:682636811948:web:9130b1094226d54c39c909"
+        };
+        
+        // --- 2. INITIALIZATION & REFERENCES ---
+        const app = firebase.initializeApp(firebaseConfig);
+        const auth = app.auth();
+        const db = app.firestore();
+
+        const loginContainer = document.getElementById('login-container');
+        const dashboardContent = document.getElementById('dashboard-content');
+        const loginError = document.getElementById('login-error');
+        const dateSelector = document.getElementById('date-selector');
+        const reportDateTitle = document.getElementById('report-date-title');
+
+        // SECURITY FEATURE: List of approved Admin emails
+        // Set 'admin@yum.com' as the default required admin
+        const ADMIN_EMAILS = ['admin@yum.com', 'your.admin@email.com']; 
+        
+        // --- 3. AUTHENTICATION LOGIC ---
+
+        document.getElementById('login-button').addEventListener('click', async () => {
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            loginError.style.display = 'none';
+
+            try {
+                const userCredential = await auth.signInWithEmailAndPassword(email, password);
+                
+                if (!ADMIN_EMAILS.includes(userCredential.user.email)) {
+                    await auth.signOut();
+                    loginError.textContent = "Access Denied: Only Admins can view this page.";
+                    loginError.style.display = 'block';
+                }
+            } catch (error) {
+                console.error("Login Error: ", error.message);
+                loginError.textContent = "Login Failed: Invalid email or password.";
+                loginError.style.display = 'block';
+            }
+        });
+
+        document.getElementById('logout-button').addEventListener('click', () => {
+            auth.signOut();
+        });
+
+        /** Switches UI and triggers data load based on login state and role */
+        auth.onAuthStateChanged(user => {
+            if (user && ADMIN_EMAILS.includes(user.email)) { 
+                loginContainer.style.display = 'none';
+                dashboardContent.style.display = 'block';
+                
+                // Set the date picker to today and load data immediately
+                if (!dateSelector.value) {
+                    const todayString = new Date().toISOString().slice(0, 10);
+                    dateSelector.value = todayString;
+                }
+                subscribeToInsights(); 
+            } else {
+                loginContainer.style.display = 'block';
+                dashboardContent.style.display = 'none';
+                document.getElementById('history-body').innerHTML = '<tr><td colspan="7" style="text-align: center;">Access Restricted.</td></tr>';
+            }
+        });
+
+        // --- 4. ANALYTICS READ LOGIC ---
+
+        /** Sets up a real-time listener for orders on the selected date */
+        function subscribeToInsights() {
+            const dateString = dateSelector.value;
+            if (!dateString) return; 
+
+            // Update the report title
+            reportDateTitle.textContent = dateString === new Date().toISOString().slice(0, 10) ? "Today" : dateString;
+            document.getElementById('history-body').innerHTML = '<tr><td colspan="7" style="text-align: center;">Loading data for ' + dateString + '...</td></tr>';
+            
+            // Querying Firestore using the new orderDate field and the required index (from staff.html fix)
+            db.collection('orders')
+                .where('orderDate', '==', dateString)
+                .orderBy('createdAt', 'desc') 
+                .onSnapshot(snapshot => {
+                    const orders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+                    calculateMetrics(orders);
+                    renderHistory(orders);
+                }, error => {
+                    console.error("Error subscribing to insights: ", error);
+                    alert(`Failed to load data: ${error.message}. Check your Firebase console for index requirement.`);
+                    document.getElementById('history-body').innerHTML = '<tr><td colspan="7" style="text-align: center; color:var(--color-secondary);">Error loading data.</td></tr>';
+                });
+        }
+
+        /** Calculates and displays sales metrics and status counts for the given orders */
+        function calculateMetrics(orders) {
+            let totalRevenue = 0;
+            let totalCollectedTimeMs = 0;
+            let collectedCount = 0;
+            const statusCounts = { 'New': 0, 'Preparing': 0, 'Ready': 0, 'Collected': 0 };
+
+            orders.forEach(order => {
+                totalRevenue += order.totalPrice;
+
+                if (statusCounts.hasOwnProperty(order.status)) {
+                    statusCounts[order.status]++;
+                }
+
+                // Average Prep Time (New -> Collected)
+                // Note: The staff.html saves the time of the *last* update to 'updatedAt' which we use here 
+                if (order.status === 'Collected' && order.createdAt && order.updatedAt) {
+                    const timeDifference = order.updatedAt.toDate().getTime() - order.createdAt.toDate().getTime();
+                    totalCollectedTimeMs += timeDifference;
+                    collectedCount++;
+                }
+            });
+            
+            const totalOrders = orders.length;
+            const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+            const avgTimeCollectedMinutes = collectedCount > 0 ? Math.round(totalCollectedTimeMs / collectedCount / 60000) : 0; 
+
+            // Update UI
+            document.getElementById('total-revenue-all').textContent = `€${totalRevenue.toFixed(2)}`;
+            document.getElementById('total-orders-all').textContent = totalOrders;
+            document.getElementById('avg-order-value').textContent = `€${avgOrderValue.toFixed(2)}`;
+            document.getElementById('avg-time-collected').textContent = `${avgTimeCollectedMinutes}m`;
+            
+            document.getElementById('count-New').textContent = statusCounts.New;
+            document.getElementById('count-Preparing').textContent = statusCounts.Preparing;
+            document.getElementById('count-Ready').textContent = statusCounts.Ready;
+            document.getElementById('count-Collected').textContent = statusCounts.Collected;
+        }
+
+        /** Renders the filtered order history table */
+        function renderHistory(orders) {
+            const historyBody = document.getElementById('history-body');
+            
+            if (orders.length === 0) {
+                historyBody.innerHTML = '<tr><td colspan="7" style="text-align: center;">No orders recorded for this date.</td></tr>';
+                return;
+            }
+
+            historyBody.innerHTML = orders.map(order => {
+                const placedTime = order.createdAt ? order.createdAt.toDate().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : 'N/A';
+                
+                let timeElapsedDisplay = 'Active';
+                // Calculate total time for collected orders
+                if (order.status === 'Collected' && order.createdAt && order.updatedAt) {
+                    const diffMs = order.updatedAt.toDate().getTime() - order.createdAt.toDate().getTime();
+                    const minutes = Math.round(diffMs / 60000);
+                    timeElapsedDisplay = `${minutes} min`;
+                } else if (order.status !== 'Collected' && order.createdAt) {
+                    // Show current time elapsed since order started for active orders
+                    const diffMs = new Date().getTime() - order.createdAt.toDate().getTime();
+                    const minutes = Math.round(diffMs / 60000);
+                    timeElapsedDisplay = `${minutes} min`;
+                }
+
+                const processedBy = order.processedBy ? order.processedBy.split('@')[0] : 'N/A'; 
+
+                const itemSummary = order.items.map(item => `${item.quantity}x ${item.name}`).join(', ');
+
+                return `
+                    <tr>
+                        <td><strong>#${order.orderNumber}</strong></td>
+                        <td>${placedTime}</td>
+                        <td>${processedBy}</td> 
+                        <td>€${order.totalPrice.toFixed(2)}</td>
+                        <td><span class="status-tag tag-${order.status}">${order.status.toUpperCase()}</span></td>
+                        <td>${timeElapsedDisplay}</td>
+                        <td title="${order.notes ? 'Notes: ' + order.notes : ''}">${itemSummary}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+    </script>
+    </body>
+</html>
