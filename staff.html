@@ -77,6 +77,17 @@
         }
         #login-error { color: var(--color-secondary); margin-top: 15px; font-weight: 700; display: none; }
 
+        /* Marker Access Style */
+        .marker-note {
+            background-color: #f9f9f9;
+            border: 1px dashed #ccc;
+            padding: 10px;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+            color: #555;
+            border-radius: 6px;
+        }
+
         /* Dashboard Styles */
         #dashboard-container { display: none; max-width: 1400px; margin: 0 auto; } 
 
@@ -95,7 +106,6 @@
             flex-direction: column;
         }
 
-        /* Order Header (Number and Time) */
         .order-header {
             display: flex;
             justify-content: space-between;
@@ -116,7 +126,6 @@
             color: #666;
         }
 
-        /* Items List */
         .items-list {
             list-style: none;
             padding: 0;
@@ -134,7 +143,6 @@
             margin-right: 8px;
         }
 
-        /* Notes & Total */
         .order-notes {
             margin-bottom: 15px;
             padding: 10px;
@@ -152,7 +160,6 @@
             margin-top: 10px;
         }
 
-        /* Status Control Buttons */
         .status-buttons {
             display: flex;
             gap: 10px;
@@ -170,25 +177,21 @@
         }
         .status-button:active { transform: scale(0.98); }
 
-        /* Specific Button Styles */
         .status-button.New { background-color: var(--color-new); color: white; }
         .status-button.Preparing { background-color: var(--color-preparing); color: var(--color-text); }
         .status-button.Ready { background-color: var(--color-success); color: white; }
         .status-button.Collected { background-color: #F0F0F0; color: #999; }
         
-        /* Highlight the currently active status button */
         .status-buttons button[data-current-status] { 
             border: 3px solid black; 
             opacity: 1;
         }
         
-        /* Dim/disable buttons for statuses that are 'past' the current one */
         .status-buttons[data-order-status="Ready"] .status-button.Preparing,
         .status-buttons[data-order-status="Ready"] .status-button.New { opacity: 0.5; cursor: default; }
 
         .status-buttons[data-order-status="Collected"] .status-button { opacity: 0.5; cursor: default; }
         .status-buttons[data-order-status="Collected"] .status-button.Collected { opacity: 1; }
-
 
         .no-orders {
             grid-column: 1 / -1; 
@@ -215,6 +218,13 @@
 
     <div id="login-container">
         <h2><span class="logo-text">Yum!</span> Staff Login</h2>
+        
+        <div class="marker-note">
+            <strong>Marker Access:</strong><br>
+            Email: chef@yum.com<br>
+            Password: thebest123
+        </div>
+
         <p>Please login with your staff details</p>
         <input type="email" id="email" placeholder="Staff Email" required>
         <input type="password" id="password" placeholder="Password" required>
@@ -234,7 +244,6 @@
         <div class="order-grid" id="orders-grid">
             <div class="loading">Loading today's orders...</div>
         </div>
-
     </div>
 
     <script>
@@ -311,7 +320,6 @@
                 });
         }
 
-        /** Renders the fetched orders into the dashboard grid */
         function renderOrders(docs) {
             ordersGrid.innerHTML = ''; 
 
@@ -336,7 +344,6 @@
                     <li><strong>${item.quantity}x</strong> ${item.name}</li>
                 `).join('');
 
-                // Generate status buttons dynamically
                 const statusButtonsHtml = STATUSES.map(status => `
                     <button 
                         class="status-button ${status}" 
@@ -350,7 +357,6 @@
                     </button>
                 `).join('');
                 
-                // Create the order card element
                 const card = document.createElement('div');
                 card.className = 'order-card';
                 card.innerHTML = `
@@ -375,29 +381,17 @@
             });
         }
 
-        // --- 5. DATA WRITING (Status Update) ---
-
-        /** Updates the status of an order in Firestore */
         function updateOrderStatus(buttonElement, newStatus) {
             const docId = buttonElement.getAttribute('data-doc-id');
-            
-            // Prevent updates if the order is already collected or if trying to revert
             const currentStatus = buttonElement.closest('.status-buttons').getAttribute('data-order-status');
             const STATUS_ORDER = ['New', 'Preparing', 'Ready', 'Collected'];
             
-            if (currentStatus === 'Collected' && newStatus !== 'Collected') {
-                 // Allow Collected to be re-clicked, but not allow downgrade
-                 return;
-            }
-            if (STATUS_ORDER.indexOf(newStatus) < STATUS_ORDER.indexOf(currentStatus)) {
-                // Prevent going backwards (e.g., from Ready to New)
-                return;
-            }
-
+            if (currentStatus === 'Collected' && newStatus !== 'Collected') return;
+            if (STATUS_ORDER.indexOf(newStatus) < STATUS_ORDER.indexOf(currentStatus)) return;
 
             db.collection('orders').doc(docId).update({
                 status: newStatus,
-                processedBy: staffEmail, // Record who changed the status
+                processedBy: staffEmail,
                 updatedAt: firebase.firestore.FieldValue.serverTimestamp()
             }).catch(error => {
                 console.error("Error updating status: ", error);
@@ -406,5 +400,5 @@
         }
         
     </script>
-    </body>
+</body>
 </html>

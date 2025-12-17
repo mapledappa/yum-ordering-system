@@ -123,6 +123,17 @@
             font-weight: 700;
         }
         #login-error { color: var(--color-secondary); margin-top: 15px; font-weight: 700; display: none; }
+
+        /* Marker Access Style */
+        .marker-note {
+            background-color: #f9f9f9;
+            border: 1px dashed #ccc;
+            padding: 10px;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+            color: #555;
+            border-radius: 6px;
+        }
         
         /* Dashboard Metrics */
         #dashboard-content { display: none; }
@@ -189,7 +200,6 @@
         .tag-Ready { background-color: var(--color-success); }
         .tag-Collected { background-color: var(--color-collected); }
 
-        /* Print Media Query - Hides UI elements not needed for a report */
         @media print {
             .header-actions, #date-filter-container { display: none; }
             body { padding: 0; }
@@ -206,8 +216,15 @@
 
     <div id="login-container">
         <h2><span class="logo-text">Yum!</span> Insights Login</h2>
+        
+        <div class="marker-note">
+            <strong>Marker Access:</strong><br>
+            Email: admin@yum.com<br>
+            Password: thebest123
+        </div>
+
         <p>This dashboard is for Admin use only.</p>
-        <input type="email" id="email" placeholder="Admin Email (e.g., admin@yum.com)" required>
+        <input type="email" id="email" placeholder="Admin Email" required>
         <input type="password" id="password" placeholder="Password" required>
         <button id="login-button">Log In</button>
         <p id="login-error"></p>
@@ -298,9 +315,7 @@
         const dateSelector = document.getElementById('date-selector');
         const reportDateTitle = document.getElementById('report-date-title');
 
-        // SECURITY FEATURE: List of approved Admin emails
-        // Set 'admin@yum.com' as the default required admin
-        const ADMIN_EMAILS = ['admin@yum.com', 'your.admin@email.com']; 
+        const ADMIN_EMAILS = ['admin@yum.com']; 
         
         // --- 3. AUTHENTICATION LOGIC ---
 
@@ -328,13 +343,11 @@
             auth.signOut();
         });
 
-        /** Switches UI and triggers data load based on login state and role */
         auth.onAuthStateChanged(user => {
             if (user && ADMIN_EMAILS.includes(user.email)) { 
                 loginContainer.style.display = 'none';
                 dashboardContent.style.display = 'block';
                 
-                // Set the date picker to today and load data immediately
                 if (!dateSelector.value) {
                     const todayString = new Date().toISOString().slice(0, 10);
                     dateSelector.value = todayString;
@@ -349,32 +362,26 @@
 
         // --- 4. ANALYTICS READ LOGIC ---
 
-        /** Sets up a real-time listener for orders on the selected date */
         function subscribeToInsights() {
             const dateString = dateSelector.value;
             if (!dateString) return; 
 
-            // Update the report title
             reportDateTitle.textContent = dateString === new Date().toISOString().slice(0, 10) ? "Today" : dateString;
             document.getElementById('history-body').innerHTML = '<tr><td colspan="7" style="text-align: center;">Loading data for ' + dateString + '...</td></tr>';
             
-            // Querying Firestore using the new orderDate field and the required index (from staff.html fix)
             db.collection('orders')
                 .where('orderDate', '==', dateString)
                 .orderBy('createdAt', 'desc') 
                 .onSnapshot(snapshot => {
                     const orders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-
                     calculateMetrics(orders);
                     renderHistory(orders);
                 }, error => {
                     console.error("Error subscribing to insights: ", error);
-                    alert(`Failed to load data: ${error.message}. Check your Firebase console for index requirement.`);
                     document.getElementById('history-body').innerHTML = '<tr><td colspan="7" style="text-align: center; color:var(--color-secondary);">Error loading data.</td></tr>';
                 });
         }
 
-        /** Calculates and displays sales metrics and status counts for the given orders */
         function calculateMetrics(orders) {
             let totalRevenue = 0;
             let totalCollectedTimeMs = 0;
@@ -388,8 +395,6 @@
                     statusCounts[order.status]++;
                 }
 
-                // Average Prep Time (New -> Collected)
-                // Note: The staff.html saves the time of the *last* update to 'updatedAt' which we use here 
                 if (order.status === 'Collected' && order.createdAt && order.updatedAt) {
                     const timeDifference = order.updatedAt.toDate().getTime() - order.createdAt.toDate().getTime();
                     totalCollectedTimeMs += timeDifference;
@@ -401,7 +406,6 @@
             const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
             const avgTimeCollectedMinutes = collectedCount > 0 ? Math.round(totalCollectedTimeMs / collectedCount / 60000) : 0; 
 
-            // Update UI
             document.getElementById('total-revenue-all').textContent = `€${totalRevenue.toFixed(2)}`;
             document.getElementById('total-orders-all').textContent = totalOrders;
             document.getElementById('avg-order-value').textContent = `€${avgOrderValue.toFixed(2)}`;
@@ -413,7 +417,6 @@
             document.getElementById('count-Collected').textContent = statusCounts.Collected;
         }
 
-        /** Renders the filtered order history table */
         function renderHistory(orders) {
             const historyBody = document.getElementById('history-body');
             
@@ -426,20 +429,17 @@
                 const placedTime = order.createdAt ? order.createdAt.toDate().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : 'N/A';
                 
                 let timeElapsedDisplay = 'Active';
-                // Calculate total time for collected orders
                 if (order.status === 'Collected' && order.createdAt && order.updatedAt) {
                     const diffMs = order.updatedAt.toDate().getTime() - order.createdAt.toDate().getTime();
                     const minutes = Math.round(diffMs / 60000);
                     timeElapsedDisplay = `${minutes} min`;
                 } else if (order.status !== 'Collected' && order.createdAt) {
-                    // Show current time elapsed since order started for active orders
                     const diffMs = new Date().getTime() - order.createdAt.toDate().getTime();
                     const minutes = Math.round(diffMs / 60000);
                     timeElapsedDisplay = `${minutes} min`;
                 }
 
                 const processedBy = order.processedBy ? order.processedBy.split('@')[0] : 'N/A'; 
-
                 const itemSummary = order.items.map(item => `${item.quantity}x ${item.name}`).join(', ');
 
                 return `
@@ -457,5 +457,5 @@
         }
         
     </script>
-    </body>
+</body>
 </html>
